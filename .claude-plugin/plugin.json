@@ -1,0 +1,19 @@
+{
+  "name": "claude-code-notify",
+  "version": "1.0.0",
+  "description": "Cross-platform desktop notifications for Claude Code (Windows/macOS/Linux)",
+  "author": {
+    "name": "ferrym"
+  },
+  "homepage": "https://github.com/ferrym/claude-code-notify",
+  "repository": "https://github.com/ferrym/claude-code-notify",
+  "license": "MIT",
+  "keywords": [
+    "notification",
+    "desktop",
+    "hooks",
+    "windows",
+    "macos",
+    "linux"
+  ]
+}

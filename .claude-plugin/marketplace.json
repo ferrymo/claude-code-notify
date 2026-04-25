@@ -1,0 +1,15 @@
+{
+  "name": "claude-code-notify-marketplace",
+  "description": "Desktop notifications for Claude Code",
+  "owner": {
+    "name": "ferrym"
+  },
+  "plugins": [
+    {
+      "name": "claude-code-notify",
+      "description": "Cross-platform desktop notifications for Claude Code (Windows/macOS/Linux)",
+      "version": "1.0.0",
+      "source": "./"
+    }
+  ]
+}
