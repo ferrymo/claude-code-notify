@@ -47,7 +47,7 @@ Claude Code 桌面通知插件 — 跨平台支持 Windows / macOS / Linux。
 ~/.claude/notify-icon.png
 ```
 
-默认是一个深色圆形底 + 琥珀色 "C" 字母图标，直接覆盖即可。
+默认是一个自动生成的黑白像素风格图标，直接覆盖即可。
 
 ## 通知效果
 

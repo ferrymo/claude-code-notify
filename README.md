@@ -47,7 +47,7 @@ Replace the icon file with your own PNG (256x256 recommended):
 ~/.claude/notify-icon.png
 ```
 
-The default is a dark circle with an amber "C". Just overwrite it.
+The default is a simple auto-generated pixel icon. Just overwrite it with your own.
 
 ## Notification Details
 
