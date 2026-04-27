@@ -21,18 +21,18 @@ NOTIFY_TYPE="${1:-info}"
 json_get() {
   local json="$1" key="$2"
   if command -v jq &>/dev/null; then
-    echo "$json" | jq -r ".$key // empty" 2>/dev/null
+    echo "$json" | jq -r ".$key // empty" 2>/dev/null || echo ""
     return
   fi
-  # python fallback
+  # python fallback (stdin to avoid ARG_MAX)
   local py
   py=$(command -v python3 || command -v python || true)
   if [ -n "$py" ]; then
-    "$py" -c "import sys,json; d=json.loads(sys.argv[1]); print(d.get(sys.argv[2],''))" "$json" "$key" 2>/dev/null
+    echo "$json" | "$py" -c "import sys,json; d=json.load(sys.stdin); print(d.get(sys.argv[1],''))" "$key" 2>/dev/null || echo ""
     return
   fi
   # crude sed fallback
-  echo "$json" | sed -n "s/.*\"$key\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p" | head -1
+  echo "$json" | sed -n "s/.*\"$key\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p" | head -1 || echo ""
 }
 
 read_stdin() {
@@ -83,11 +83,10 @@ get_terminal_identity() {
 
 build_label() {
   local project="$1" terminal="$2"
-  local parts=()
-  [ -n "$project" ]  && parts+=("$project")
-  [ -n "$terminal" ] && parts+=("$terminal")
-  local IFS=' · '
-  echo "${parts[*]}"
+  local result=""
+  [ -n "$project" ] && result="$project"
+  [ -n "$terminal" ] && result="${result:+$result · }$terminal"
+  echo "$result"
 }
 
 # ============================================================
@@ -122,7 +121,10 @@ notify_macos() {
     IM)      sound_name="Submarine" ;;
     Reminder) sound_name="Sosumi" ;;
   esac
-  osascript -e "display notification \"$message\" with title \"$APP_NAME\" subtitle \"$title\" sound name \"$sound_name\"" 2>/dev/null
+  local safe_title="$title" safe_message="$message"
+  safe_title="${safe_title//\\/\\\\}"; safe_title="${safe_title//\"/\\\"}"
+  safe_message="${safe_message//\\/\\\\}"; safe_message="${safe_message//\"/\\\"}"
+  osascript -e "display notification \"$safe_message\" with title \"$APP_NAME\" subtitle \"$safe_title\" sound name \"$sound_name\"" 2>/dev/null
 }
 
 notify_linux() {
@@ -152,51 +154,6 @@ send_notification() {
     Linux)  notify_linux "$title" "$message" ;;
     *)      echo "[$title] $message" ;;
   esac
-}
-
-# ============================================================
-#  Module: Icon Generation (Python, non-critical)
-# ============================================================
-ensure_icon() {
-  [ -f "$ICON_PATH" ] && return
-  mkdir -p "$ICON_DIR"
-
-  local py
-  py=$(command -v python3 || command -v python || true)
-  [ -z "$py" ] && return
-
-  "$py" - "$ICON_PATH" << 'PYEOF' 2>/dev/null || true
-import struct, zlib, sys
-
-size = 64
-bg = (45, 45, 45)
-cx = cy = r = size // 2
-
-pixels = []
-for y in range(size):
-    row = []
-    for x in range(size):
-        dx, dy = x - cx, y - cy
-        row.append(bg + (255,) if dx*dx + dy*dy <= r*r else (0,0,0,0))
-    pixels.append(row)
-
-def chunk(ctype, data):
-    c = ctype + data
-    return struct.pack('>I', len(data)) + c + struct.pack('>I', zlib.crc32(c) & 0xffffffff)
-
-ihdr = struct.pack('>IIBBBBB', size, size, 8, 6, 0, 0, 0)
-filtered = b''
-for row in pixels:
-    filtered += b'\x00'
-    for r,g,b,a in row:
-        filtered += struct.pack('BBBB', r, g, b, a)
-
-with open(sys.argv[1], 'wb') as f:
-    f.write(b'\x89PNG\r\n\x1a\n')
-    f.write(chunk(b'IHDR', ihdr))
-    f.write(chunk(b'IDAT', zlib.compress(filtered)))
-    f.write(chunk(b'IEND', b''))
-PYEOF
 }
 
 # ============================================================
@@ -230,7 +187,6 @@ main() {
   fi
   [ -z "$message" ] && message="$fallback"
 
-  ensure_icon
   send_notification "$title" "$message" "$sound"
 }
 

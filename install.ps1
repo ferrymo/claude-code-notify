@@ -73,7 +73,8 @@ function Read-Settings {
 function Write-Settings($settings) {
     $dir = Split-Path $SettingsFile
     if (-not (Test-Path $dir)) { New-Item -Path $dir -ItemType Directory -Force | Out-Null }
-    $settings | ConvertTo-Json -Depth 20 | Set-Content $SettingsFile -Encoding UTF8
+    $jsonContent = $settings | ConvertTo-Json -Depth 20
+    [System.IO.File]::WriteAllText($SettingsFile, $jsonContent)
 }
 
 # ============================================================
@@ -184,29 +185,14 @@ Write-Ok "notify.ps1 found"
 # 4. Install BurntToast
 $btOk = Install-BurntToastIfNeeded
 
-# 5. Generate icon
+# 5. Copy bundled icon
 if (-not (Test-Path $IconPath)) {
-    Write-Step "Generating default icon..."
-    try {
-        Add-Type -AssemblyName System.Drawing -ErrorAction Stop
-        $size = 64
-        $bmp = New-Object System.Drawing.Bitmap($size, $size)
-        $gfx = [System.Drawing.Graphics]::FromImage($bmp)
-        $gfx.SmoothingMode = 'AntiAlias'
-        $gfx.TextRenderingHint = 'ClearTypeGridFit'
-        $bgBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(45, 45, 45))
-        $gfx.FillEllipse($bgBrush, 0, 0, $size, $size)
-        $font = New-Object System.Drawing.Font('Segoe UI', 34, 'Bold')
-        $textBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(217, 168, 90))
-        $sf = New-Object System.Drawing.StringFormat
-        $sf.Alignment = 'Center'; $sf.LineAlignment = 'Center'
-        $rect = New-Object System.Drawing.RectangleF(0, 2, $size, $size)
-        $gfx.DrawString('C', $font, $textBrush, $rect, $sf)
-        $bmp.Save($IconPath, [System.Drawing.Imaging.ImageFormat]::Png)
-        $gfx.Dispose(); $bmp.Dispose(); $bgBrush.Dispose(); $font.Dispose(); $textBrush.Dispose()
-        Write-Ok "Icon created: $IconPath"
-    } catch {
-        Write-Warn "Icon generation failed (non-critical): $_"
+    $BundledIcon = Join-Path $PSScriptRoot 'notify-icon.png'
+    if (Test-Path $BundledIcon) {
+        Copy-Item -Path $BundledIcon -Destination $IconPath -Force
+        Write-Ok "Icon copied: $IconPath"
+    } else {
+        Write-Warn "Bundled icon not found, skipping icon setup"
     }
 } else {
     Write-Ok "Icon exists: $IconPath"

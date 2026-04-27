@@ -208,66 +208,6 @@ function Build-NotifyLabel {
 }
 
 # ============================================================
-#  模块: 图标生成 (首次运行自动创建)
-# ============================================================
-function Initialize-NotifyIcon {
-    <#
-    .SYNOPSIS
-        生成通知图标 (64x64 PNG，深色圆形底 + 琥珀色 "C")
-    #>
-    if (Test-Path $Script:ICON_PATH) { return }
-
-    # 确保目录存在
-    if (-not (Test-Path $Script:ICON_DIR)) {
-        New-Item -Path $Script:ICON_DIR -ItemType Directory -Force | Out-Null
-    }
-
-    try {
-        Add-Type -AssemblyName System.Drawing -ErrorAction Stop
-
-        $size = 64
-        $bmp  = New-Object System.Drawing.Bitmap($size, $size)
-        $gfx  = [System.Drawing.Graphics]::FromImage($bmp)
-
-        # 高质量渲染
-        $gfx.SmoothingMode     = 'AntiAlias'
-        $gfx.TextRenderingHint = 'ClearTypeGridFit'
-
-        # 背景: 深灰圆形
-        $bgBrush = New-Object System.Drawing.SolidBrush(
-            [System.Drawing.Color]::FromArgb(45, 45, 45)
-        )
-        $gfx.FillEllipse($bgBrush, 0, 0, $size, $size)
-
-        # 文字: 琥珀色 "C" (Claude 品牌色)
-        $font      = New-Object System.Drawing.Font('Segoe UI', 34, 'Bold')
-        $textBrush = New-Object System.Drawing.SolidBrush(
-            [System.Drawing.Color]::FromArgb(217, 168, 90)
-        )
-        $sf  = New-Object System.Drawing.StringFormat
-        $sf.Alignment     = 'Center'
-        $sf.LineAlignment = 'Center'
-        $rect = New-Object System.Drawing.RectangleF(0, 2, $size, $size)
-        $gfx.DrawString('C', $font, $textBrush, $rect, $sf)
-
-        # 保存
-        $bmp.Save($Script:ICON_PATH, [System.Drawing.Imaging.ImageFormat]::Png)
-
-        # 释放资源
-        $gfx.Dispose()
-        $bmp.Dispose()
-        $bgBrush.Dispose()
-        $font.Dispose()
-        $textBrush.Dispose()
-
-        Write-Verbose "[notify] Icon created: $Script:ICON_PATH"
-    }
-    catch {
-        Write-Verbose "[notify] Icon generation failed (non-critical): $_"
-    }
-}
-
-# ============================================================
 #  模块: 通知构建与发送
 # ============================================================
 function Get-NotificationPayload {
@@ -387,10 +327,7 @@ function Main {
     $terminal    = Get-TerminalIdentity
     $label       = Build-NotifyLabel -ProjectName $projectName -Terminal $terminal
 
-    # 4. 确保图标存在
-    Initialize-NotifyIcon
-
-    # 5. 构建并发送通知
+    # 4. 构建并发送通知
     $payload = Get-NotificationPayload -Type $Type -Label $label -Data $data
     Send-ToastNotification -Title $payload.Title -Message $payload.Message -Sound $payload.Sound
 }

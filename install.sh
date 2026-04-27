@@ -171,56 +171,19 @@ PYEOF
 }
 
 # ============================================================
-#  Icon Generation
+#  Icon Setup
 # ============================================================
 ensure_icon() {
   [ -f "$ICON_PATH" ] && { ok "Icon exists: $ICON_PATH"; return; }
 
-  step "Generating default icon..."
-  local py
-  py=$(command -v python3 || command -v python || true)
-  if [ -z "$py" ]; then
-    warn "No python found, skipping icon generation"
-    return
-  fi
-
-  "$py" - "$ICON_PATH" << 'PYEOF' 2>/dev/null || true
-import struct, zlib, sys, os
-
-size = 64
-bg = (45, 45, 45)
-cx = cy = r = size // 2
-pixels = []
-for y in range(size):
-    row = []
-    for x in range(size):
-        dx, dy = x - cx, y - cy
-        row.append(bg + (255,) if dx*dx + dy*dy <= r*r else (0,0,0,0))
-    pixels.append(row)
-
-def chunk(ctype, data):
-    c = ctype + data
-    return struct.pack('>I', len(data)) + c + struct.pack('>I', zlib.crc32(c) & 0xffffffff)
-
-ihdr = struct.pack('>IIBBBBB', size, size, 8, 6, 0, 0, 0)
-filtered = b''
-for row in pixels:
-    filtered += b'\x00'
-    for r,g,b,a in row:
-        filtered += struct.pack('BBBB', r, g, b, a)
-
-os.makedirs(os.path.dirname(sys.argv[1]), exist_ok=True)
-with open(sys.argv[1], 'wb') as f:
-    f.write(b'\x89PNG\r\n\x1a\n')
-    f.write(chunk(b'IHDR', ihdr))
-    f.write(chunk(b'IDAT', zlib.compress(filtered)))
-    f.write(chunk(b'IEND', b''))
-PYEOF
-
-  if [ -f "$ICON_PATH" ]; then
-    ok "Icon created: $ICON_PATH"
+  local bundled_icon
+  bundled_icon="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/notify-icon.png"
+  if [ -f "$bundled_icon" ]; then
+    mkdir -p "$ICON_DIR"
+    cp "$bundled_icon" "$ICON_PATH"
+    ok "Icon copied: $ICON_PATH"
   else
-    warn "Icon generation failed (non-critical)"
+    warn "Bundled icon not found, skipping icon setup"
   fi
 }
 
